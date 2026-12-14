@@ -143,11 +143,14 @@ export function ExportButtons({
   markdown,
   language,
   image,
+  prepareImage,
 }: {
   kind: DocKind;
   markdown: string;
   language: Language;
   image?: FeatureImage | null;
+  /** The image as exported (the spec's screenshot with its numbered badges), made when exporting. */
+  prepareImage?: () => Promise<FeatureImage | null>;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -172,7 +175,8 @@ export function ExportButtons({
     try {
       // Word and HTML get the Mermaid diagrams as images; the Markdown export keeps their code.
       const diagrams = format === "md" ? [] : await renderDiagramsForExport(markdown);
-      await downloadExport(kind, format, { markdown, language, image_base64: image?.base64, image_mime: image?.mime, diagrams });
+      const exported = format === "md" ? image : prepareImage ? await prepareImage() : image;
+      await downloadExport(kind, format, { markdown, language, image_base64: exported?.base64, image_mime: exported?.mime, diagrams });
     } catch (error) {
       toast("error", (error as Error).message);
     } finally {

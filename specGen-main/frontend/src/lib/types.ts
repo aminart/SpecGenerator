@@ -28,6 +28,8 @@ export interface Health {
   configured: boolean;
   missing: string[];
   model: string;
+  /** The model reads images: the component numbers can be placed on the screenshot automatically. */
+  vision?: boolean;
 }
 
 export type SettingsField = "api_base" | "api_key" | "ca_bundle" | "model" | "timeout";
@@ -64,6 +66,9 @@ export interface ConnectionSettings {
   generation_log: boolean;
   generation_log_from_env: boolean;
   generation_log_dir: string;
+  /** The model of this screen reads images (setting saved per model, or CUSTOM_VISION in the .env). */
+  vision: boolean;
+  vision_from_env: boolean;
 }
 
 export interface SettingsForm {
@@ -72,6 +77,7 @@ export interface SettingsForm {
   model: string;
   timeout: number;
   generation_log: boolean;
+  vision: boolean;
 }
 
 export interface ComponentScope {
@@ -145,4 +151,21 @@ export interface ModelOptions {
   saved_default: string | null;
   studiodock_default: string | null;
   options: { id: string; model: string; connection: string; local: boolean }[];
+}
+
+/** A row of the spec's components table (« Détail de la feature »), as numbered on the screenshot. */
+export interface SpecComponent {
+  /** The ID cell as written in the table (« #1 », « C2 »…). */
+  id: string;
+  /** What the badge shows: the ID without its « # ». */
+  label: string;
+  name: string;
+  type: string;
+}
+
+/** A component number placed on the screenshot, in fractions of the image (0 = left / top, 1 = right / bottom). */
+export interface ImageMarker {
+  id: string;
+  x: number;
+  y: number;
 }

@@ -38,18 +38,20 @@ export function DocumentEditor({
   onChange,
   image,
   imageAlt,
+  imageSlot,
   toolbarExtra,
 }: {
   markdown: string;
   onChange: (markdown: string) => void;
   image?: FeatureImage | null;
   imageAlt?: string;
+  imageSlot?: ReactNode;
   toolbarExtra?: ReactNode;
 }) {
   const blocks = useMemo(() => splitBlocks(markdown), [markdown]);
   const history = useRef<string[]>([]);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const imageAfter = image ? blocks.findIndex((block) => block.depth === 2) : -1;
+  const imageAfter = image || imageSlot ? blocks.findIndex((block) => block.depth === 2) : -1;
 
   const commit = (next: string) => {
     if (next === markdown) return;
@@ -99,13 +101,15 @@ export function DocumentEditor({
                 setFocusIndex(index + 1);
               }}
             />
-            {index === imageAfter && image && (
-              <img
-                src={`data:${image.mime};base64,${image.base64}`}
-                alt={imageAlt ?? image.name}
-                className="my-4 max-h-[420px] w-full rounded-lg border border-line bg-surface-2 object-contain"
-              />
-            )}
+            {index === imageAfter &&
+              (imageSlot ??
+                (image && (
+                  <img
+                    src={`data:${image.mime};base64,${image.base64}`}
+                    alt={imageAlt ?? image.name}
+                    className="my-4 max-h-[420px] w-full rounded-lg border border-line bg-surface-2 object-contain"
+                  />
+                )))}
           </div>
         ))}
         {!blocks.length && (
@@ -407,6 +411,7 @@ export function DocumentView({
   onChange,
   image,
   imageAlt,
+  imageSlot,
 }: {
   markdown: string;
   originalMarkdown?: string;
@@ -414,9 +419,11 @@ export function DocumentView({
   onChange: (markdown: string) => void;
   image?: FeatureImage | null;
   imageAlt?: string;
+  /** Replaces the plain image (the spec's numbered screenshot). */
+  imageSlot?: ReactNode;
 }) {
   const [confirmRestore, setConfirmRestore] = useState(false);
-  if (!editing) return <MarkdownPreview markdown={stripTitle(markdown)} image={image} imageAlt={imageAlt} />;
+  if (!editing) return <MarkdownPreview markdown={stripTitle(markdown)} image={image} imageAlt={imageAlt} imageSlot={imageSlot} />;
   const canRestore = originalMarkdown !== undefined && originalMarkdown !== markdown;
   return (
     <>
@@ -425,6 +432,7 @@ export function DocumentView({
         onChange={onChange}
         image={image}
         imageAlt={imageAlt}
+        imageSlot={imageSlot}
         toolbarExtra={
           canRestore && (
             <button type="button" className="btn-secondary min-h-[36px] px-3" onClick={() => setConfirmRestore(true)}>

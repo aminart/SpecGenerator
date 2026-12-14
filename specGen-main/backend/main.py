@@ -53,6 +53,7 @@ from app_paths import frontend_dist_dir
 import settings_store
 from openai_client import get_missing_settings, get_model_name, is_custom_configured
 from settings_api import router as settings_router
+from image_annotation import MAX_COMPONENTS, locate_components
 from spec_generator import generate_spec
 from translation import translate_markdown
 
@@ -115,6 +116,20 @@ class SpecRequest(BaseModel):
     language: Language = "fr"
     # The interface always wants the most detailed document.
     detail_level: DetailLevel = "detailed"
+
+
+class SpecComponent(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = ""
+    type: str = ""
+
+
+class LocateComponentsRequest(BaseModel):
+    image_base64: str = Field(min_length=1)
+    image_mime: str = "image/png"
+    width: int | None = None
+    height: int | None = None
+    components: list[SpecComponent] = Field(min_length=1)
 
 
 class MarkdownDocument(BaseModel):
@@ -207,6 +222,8 @@ def health() -> dict[str, Any]:
         "configured": is_custom_configured(),
         "missing": get_missing_settings(),
         "model": get_model_name(),
+        # The model reads images: the component numbers can be placed on the screenshot automatically.
+        "vision": settings_store.model_has_vision(),
     }
 
 
@@ -286,6 +303,32 @@ def generate_mermaid(request: MermaidRequest) -> dict[str, str]:
         except Exception as exc:
             raise _generation_error(exc) from exc
 
+
+
+@app.post("/api/spec/locate-components")
+def locate_spec_components(request: LocateComponentsRequest) -> dict[str, Any]:
+    """Positions of the components table numbers on the screenshot, for a model that reads images."""
+    _require_llm()
+    if not settings_store.model_has_vision():
+        raise HTTPException(
+            status_code=400,
+            detail="Le modèle configuré ne lit pas les images : placez les numéros à la main, ou cochez « Le modèle lit les images » dans Paramètres si c’est le cas.",
+        )
+    if not request.image_mime.startswith("image/"):
+        raise HTTPException(status_code=400, detail="L’image doit être au format PNG, JPEG ou WEBP.")
+    components = [component.model_dump() for component in request.components]
+    timing_start = time.perf_counter()
+    with generation_journal("locate_components", components=len(components)):
+        try:
+            positions = locate_components(request.image_base64, request.image_mime, components, request.width, request.height)
+        except Exception as exc:
+            raise _generation_error(exc) from exc
+        set_result(positions=positions)
+    return {
+        "positions": positions,
+        "skipped": max(0, len(components) - MAX_COMPONENTS),
+        "timings": {"total": round(time.perf_counter() - timing_start, 1)},
+    }
 
 
 @app.post("/api/spec/generate")

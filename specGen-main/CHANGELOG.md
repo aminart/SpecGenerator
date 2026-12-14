@@ -5,6 +5,15 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
 
 ## [Non publié]
 
+### Ajouté
+
+- Numéros des composants sur l'image d'illustration : « Numéroter les composants », sous l'image de la
+  spécification, permet de glisser les numéros du tableau « Détail de la feature » sur la capture, de les
+  déplacer et de les retirer. Les exports Word et HTML contiennent l'image numérotée.
+- Option « Le modèle lit les images » (Paramètres › Options avancées, réglée par modèle, ou `CUSTOM_VISION=1`) :
+  avec un modèle multimodal, SpecGen place lui-même les numéros après la génération, et « Placer
+  automatiquement » relance ce placement.
+
 ## [1.4.1] — 2026-11-21
 
 ### Modifié

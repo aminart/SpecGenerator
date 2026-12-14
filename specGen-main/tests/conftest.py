@@ -71,13 +71,14 @@ class FakeLLM:
 @pytest.fixture
 def fake_llm(monkeypatch: pytest.MonkeyPatch) -> FakeLLM:
     import context_generator
+    import image_annotation
     import main
     import mermaid_generator
     import spec_generator
     import translation
 
     llm = FakeLLM()
-    for module in (spec_generator, context_generator, mermaid_generator, translation):
+    for module in (spec_generator, context_generator, mermaid_generator, translation, image_annotation):
         monkeypatch.setattr(module, "get_openai_client", lambda: llm)
     monkeypatch.setattr(main, "_require_llm", lambda: None)
     return llm

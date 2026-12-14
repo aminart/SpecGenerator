@@ -147,12 +147,16 @@ def saved_api_key() -> str:
         return ""
 
 
-def save_settings(api_base: str, api_key: str | None, model: str, timeout: float, generation_log: bool = False) -> None:
+def save_settings(
+    api_base: str, api_key: str | None, model: str, timeout: float, generation_log: bool = False, vision: bool | None = None
+) -> None:
     data = load_saved()
     if studiodock_choice() is not None:
         # Connection provided by Studio Dock: only the options of this screen are saved
         data.update({"timeout": timeout, "generation_log": generation_log})
         _write_saved(data)
+        if vision is not None:
+            set_model_vision(get_effective_settings().model, vision)
         return
     data.update(
         {
@@ -165,6 +169,41 @@ def save_settings(api_base: str, api_key: str | None, model: str, timeout: float
     if api_key is not None:
         data["api_key"] = _encrypt(api_key.strip()) if api_key.strip() else None
     _write_saved(data)
+    if vision is not None:
+        set_model_vision(get_effective_settings().model, vision)
+
+
+# --- Image reading (vision) ------------------------------------------------------
+
+VISION_VARIABLE = "CUSTOM_VISION"
+_TRUE_VALUES = ("1", "true", "yes", "oui")
+
+
+def _vision_from_env() -> bool | None:
+    value = os.getenv(VISION_VARIABLE, "").strip().lower()
+    return (value in _TRUE_VALUES) if value else None
+
+
+def set_model_vision(model: str, enabled: bool) -> None:
+    """Remembers, per model name, whether the model reads images (a model picked in Studio Dock keeps its own)."""
+    name = model.strip()
+    if not name:
+        return
+    data = load_saved()
+    models = [m for m in data.get("vision_models") or [] if isinstance(m, str) and m != name]
+    if enabled:
+        models.append(name)
+    data["vision_models"] = models
+    _write_saved(data)
+
+
+def model_has_vision(model: str | None = None) -> bool:
+    """Whether the model in use reads images: CUSTOM_VISION in the .env first, then the setting saved for this model."""
+    from_env = _vision_from_env()
+    if from_env is not None:
+        return from_env
+    name = (model if model is not None else get_effective_settings().model).strip()
+    return bool(name) and name in (load_saved().get("vision_models") or [])
 
 
 def _studiodock_key(effective: EffectiveSettings) -> str:
@@ -360,4 +399,7 @@ def public_settings() -> dict[str, Any]:
         ),
         "generation_log_from_env": bool(os.getenv("CUSTOM_GENERATION_LOG", "").strip()),
         "generation_log_dir": str(config_dir() / "journal"),
+        # The model of this screen reads images: SpecGen can then place the component numbers on the screenshot.
+        "vision": model_has_vision(effective.model),
+        "vision_from_env": _vision_from_env() is not None,
     }

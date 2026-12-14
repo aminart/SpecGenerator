@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FileText, Info, Layers, Monitor, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { documentTitle, formatSize, readImageFile, readJsonFile, readTextFile, textHash } from "../lib/files";
-import type { FeatureImage, Language, LoadedFile, SpecResult } from "../lib/types";
+import type { FeatureImage, ImageMarker, Language, LoadedFile, SpecResult } from "../lib/types";
+import { markersFor, readSpecComponents } from "../lib/specComponents";
+import { renderAnnotatedImage } from "../lib/annotatedImage";
+import { FeatureImageBlock, locateWithModel } from "./ImageAnnotation";
 import { ModelField } from "./ModelField";
 import { AddFileButton, Field, FileChip, FileLink, LanguageField, LargeDropzone } from "./fields";
 import { GenerateFooter, PageLayout } from "./Layout";
@@ -28,6 +31,8 @@ export interface SpecState {
   importedContext: LoadedFile | null;
   specJson: LoadedFile | null;
   image: FeatureImage | null;
+  /** Numbers of the components table placed on the image; they go with the image, whatever the language shown. */
+  imageMarkers?: ImageMarker[];
   language: Language;
   result: SpecResult | null;
   /** The document replaced by the last generation, to go back to it. */
@@ -69,6 +74,26 @@ export function SpecPage({
   const contextChanged = Boolean(result?.contextHash) && result?.contextHash !== textHash(businessContext);
   const requestGenerate = () => (isReworked(result) ? setConfirmRegenerate(true) : handleGenerate());
 
+  const components = useMemo(() => readSpecComponents(result?.markdown ?? ""), [result?.markdown]);
+  const markers = markersFor(state.imageMarkers, components);
+  const setImage = (image: FeatureImage | null) => update({ image, imageMarkers: [] });
+
+  /** With a model that reads images, the numbers are placed as soon as the spec is generated. */
+  const autoPlaceNumbers = async (markdown: string, image: FeatureImage) => {
+    const found = readSpecComponents(markdown);
+    if (!found.length) return;
+    try {
+      const health = await api.health();
+      if (!health.vision) return;
+      const located = await locateWithModel(image, found, []);
+      if (!located.found) return;
+      update({ imageMarkers: located.markers });
+      toast("info", `${located.found} numéro${located.found > 1 ? "s" : ""} de composant placé${located.found > 1 ? "s" : ""} sur l’image par l’IA : vérifiez-les avec « Modifier les numéros ».`);
+    } catch (error) {
+      toast("error", `Numéros non placés sur l’image : ${(error as Error).message}`);
+    }
+  };
+
   const importContext = async ([file]: File[]) => update({ importedContext: await readTextFile(file) });
 
   const handleGenerate = async () => {
@@ -87,6 +112,7 @@ export function SpecPage({
         previousResult: replaced,
       });
       setEditing(false);
+      if (state.image) void autoPlaceNumbers(generated.markdown, state.image);
       const warningCount = generated.warnings?.length ?? 0;
       toast(
         warningCount ? "info" : "success",
@@ -181,14 +207,18 @@ export function SpecPage({
             )}
           </Field>
 
-          <Field label="Image d’illustration" optional hint="Insérée dans le document et les exports. Elle n’est pas lue par l’IA.">
+          <Field
+            label="Image d’illustration"
+            optional
+            hint="Insérée dans le document et les exports, avec les numéros des composants que vous y placez. L’IA ne la lit que pour placer ces numéros, et seulement si le modèle lit les images."
+          >
             {state.image ? (
               <div className="relative flex h-[150px] items-center justify-center overflow-hidden rounded-lg border border-line-strong bg-surface-2">
                 <img src={`data:${state.image.mime};base64,${state.image.base64}`} alt={state.image.name} className="h-full w-full object-contain" />
                 <span className="absolute bottom-2 left-2.5 max-w-[70%] truncate rounded bg-surface px-1.5 text-xs text-ink-muted">{state.image.name}</span>
                 <button
                   type="button"
-                  onClick={() => update({ image: null })}
+                  onClick={() => setImage(null)}
                   className="absolute right-2 top-2 min-h-[32px] rounded-md border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-3"
                 >
                   Retirer
@@ -200,7 +230,7 @@ export function SpecPage({
                 accept=".png,.jpg,.jpeg,.webp"
                 onFiles={async ([file]) => {
                   try {
-                    update({ image: await readImageFile(file) });
+                    setImage(await readImageFile(file));
                   } catch (error) {
                     toast("error", (error as Error).message);
                   }
@@ -254,7 +284,13 @@ export function SpecPage({
                 onBusyChange={setTranslating}
                 onTranslated={(translated) => update({ result: translated })}
               />
-              <ExportButtons kind="spec" markdown={result.markdown} language={docLanguage} image={state.image} />
+              <ExportButtons
+                kind="spec"
+                markdown={result.markdown}
+                language={docLanguage}
+                image={state.image}
+                prepareImage={async () => (state.image ? renderAnnotatedImage(state.image, markers, components) : null)}
+              />
             </>
           }
         >
@@ -288,6 +324,17 @@ export function SpecPage({
             onChange={(markdown) => update({ result: editedResult(result, markdown) })}
             image={state.image}
             imageAlt={documentTitle(result.markdown, "Feature")}
+            imageSlot={
+              state.image && (
+                <FeatureImageBlock
+                  image={state.image}
+                  alt={documentTitle(result.markdown, "Feature")}
+                  components={components}
+                  markers={markers}
+                  onMarkersChange={(imageMarkers) => update({ imageMarkers })}
+                />
+              )
+            }
           />
         </ResultCard>
       ) : (

@@ -78,6 +78,7 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
   const [model, setModel] = useState("mistral");
   const [timeout, setTimeoutValue] = useState("300");
   const [generationLog, setGenerationLog] = useState(false);
+  const [vision, setVision] = useState(false);
   const [test, setTest] = useState<ConnectionTest | null>(null);
   const [busy, setBusy] = useState<"test" | "save" | "certificate" | "clear" | null>(null);
   const certificateInput = useRef<HTMLInputElement>(null);
@@ -91,6 +92,7 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
     setModel(settings.model);
     setTimeoutValue(String(settings.timeout));
     setGenerationLog(settings.generation_log);
+    setVision(settings.vision);
     setTest(settings.last_test);
   };
 
@@ -115,10 +117,10 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
   const fromDock = saved.source === "studiodock";
   const studioDockLabel = models?.options.find((o) => o.id === models.studiodock_default)?.model;
   const fromEnv = (field: SettingsField) => saved.env_fields.includes(field);
-  const form: SettingsForm = { api_base: apiBase, api_key: apiKey, model, timeout: Number(timeout) || 300, generation_log: generationLog };
+  const form: SettingsForm = { api_base: apiBase, api_key: apiKey, model, timeout: Number(timeout) || 300, generation_log: generationLog, vision };
   const hasKey = apiKey === null ? saved.has_api_key : apiKey.trim().length > 0;
   const isComplete = fromDock || (Boolean(apiBase.trim()) && hasKey && Boolean(saved.certificate));
-  const isDirty = apiBase !== saved.api_base || apiKey !== null && (apiKey !== "" || saved.has_api_key) || model !== saved.model || Number(timeout) !== saved.timeout || generationLog !== saved.generation_log;
+  const isDirty = apiBase !== saved.api_base || apiKey !== null && (apiKey !== "" || saved.has_api_key) || model !== saved.model || Number(timeout) !== saved.timeout || generationLog !== saved.generation_log || vision !== saved.vision;
   const failedField = test && !test.ok ? test.field : null;
   const expiry = expiryStatus(saved.certificate?.expires_at);
 
@@ -422,7 +424,7 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
 
           <details className="border-t border-line pt-4">
             <summary className="cursor-pointer text-sm font-medium text-ink-muted hover:text-ink">
-              Options avancées · modèle {model || "mistral"}, délai {timeout} s{generationLog ? ", journal activé" : ""}
+              Options avancées · modèle {model || "mistral"}, délai {timeout} s{vision ? ", lit les images" : ""}{generationLog ? ", journal activé" : ""}
             </summary>
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <SettingsField label="Modèle" htmlFor="model" hint={fromDock ? "Choisi dans Studio Dock" : fromEnv("model") ? envHint : undefined}>
@@ -432,6 +434,23 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
                 <TextInput id="timeout" type="number" value={timeout} onChange={setTimeoutValue} disabled={fromEnv("timeout")} />
               </SettingsField>
             </div>
+            <label className="mt-4 flex items-start gap-3 text-sm text-ink-body">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={vision}
+                disabled={saved.vision_from_env}
+                onChange={(event) => setVision(event.target.checked)}
+              />
+              <span>
+                <span className="font-medium">Le modèle lit les images</span>
+                <span className="mt-0.5 block text-[13px] text-ink-muted">
+                  À cocher seulement pour un modèle multimodal (vision). SpecGen peut alors placer lui-même les numéros des composants sur l’image
+                  d’illustration de la spécification. Réglage propre au modèle {model || "mistral"}.
+                  {saved.vision_from_env ? " Réglé par le fichier .env." : ""}
+                </span>
+              </span>
+            </label>
             <label className="mt-4 flex items-start gap-3 text-sm text-ink-body">
               <input
                 type="checkbox"
