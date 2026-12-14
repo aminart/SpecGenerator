@@ -153,8 +153,8 @@ export function FeatureImageBlock({
       <figcaption className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] text-ink-muted">
         <span>
           {placed
-            ? `${placed} numéro${placed > 1 ? "s" : ""} sur ${components.length} placé${placed > 1 ? "s" : ""} : ils renvoient à la colonne ID du tableau des composants.`
-            : "Placez les numéros du tableau des composants sur l’image."}
+            ? `${placed} / ${components.length} numéros placés`
+            : "Aucun numéro placé"}
         </span>
         <button type="button" className="btn-soft min-h-[32px] px-3 text-[13px]" onClick={() => setAnnotating(true)}>
           <Hash className="h-4 w-4" aria-hidden /> {placed ? "Modifier les numéros" : "Numéroter les composants"}
@@ -200,7 +200,7 @@ function ImageAnnotator({
     setNewName("");
     setNewType("");
     setAdding(false);
-    toast("success", `Composant ${id} ajouté au tableau : glissez son numéro sur l’image, puis complétez sa ligne avec « Modifier ».`);
+    toast("success", `Composant ${id} ajouté au tableau.`);
   };
   const latest = useRef({ markers, onMarkersChange });
   latest.current = { markers, onMarkersChange };
@@ -279,8 +279,8 @@ function ImageAnnotator({
       toast(
         result.found ? "success" : "info",
         result.found
-          ? `${result.found} numéro${result.found > 1 ? "s" : ""} sur ${components.length} placé${result.found > 1 ? "s" : ""} par l’IA en ${result.seconds} s. Vérifiez-les et déplacez ceux qui sont mal placés.`
-          : "L’IA n’a reconnu aucun composant sur l’image : placez les numéros à la main.",
+          ? `${result.found} / ${components.length} numéros placés par l’IA : à vérifier.`
+          : "L’IA n’a reconnu aucun composant.",
       );
     } catch (error) {
       toast("error", (error as Error).message);
@@ -296,9 +296,7 @@ function ImageAnnotator({
     <section className="not-prose my-4 rounded-xl border border-line-strong bg-surface-2 p-4" aria-label="Numéroter les composants sur l’image">
       <div className="mb-3 flex flex-wrap items-start gap-3">
         <p className="min-w-0 flex-[1_1_320px] text-[13px] leading-snug text-ink-muted">
-          <span className="font-medium text-accent">Numéros des composants.</span> Glissez chaque numéro sur l’image, à côté du composant qu’il désigne ;
-          glissez une pastille hors de l’image pour la retirer. Au clavier : Entrée pose un numéro au centre, les flèches le déplacent (Maj pour aller plus
-          vite), Suppr le retire.
+          Glissez les numéros sur l’image. Hors de l’image pour retirer.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {vision && (
@@ -314,12 +312,7 @@ function ImageAnnotator({
           </button>
         </div>
       </div>
-      {vision === false && (
-        <p className="mb-3 text-[12px] text-ink-subtle">
-          Le modèle configuré ne lit pas les images : le placement se fait à la main. Avec un modèle multimodal, cochez « Le modèle lit les images » dans
-          Paramètres pour un placement automatique.
-        </p>
-      )}
+
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[1_1_420px] justify-center">
@@ -350,7 +343,7 @@ function ImageAnnotator({
 
         <div className="w-full flex-[0_1_280px] rounded-lg border border-line bg-surface p-3">
           <p className="mb-2 text-[13px] font-medium text-ink">
-            {unplaced.length ? `À placer (${unplaced.length})` : "Tous les numéros sont placés"}
+            {unplaced.length ? `À placer (${unplaced.length})` : "Tout est placé"}
           </p>
           <ul className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto">
             {components.map((component) => {
@@ -418,7 +411,7 @@ function ImageAnnotator({
                   <input
                     autoFocus
                     className="input-area min-h-[36px] py-1.5 text-[13px] font-normal"
-                    placeholder="Calque Figma ou description"
+                    placeholder="Nom du composant"
                     value={newName}
                     onChange={(event) => setNewName(event.target.value)}
                   />
@@ -460,8 +453,7 @@ function ImageAnnotator({
         }}
         onCancel={() => setRemoving(null)}
       >
-        Sa ligne « {removing?.name && removing.name !== "-" ? removing.name : removing?.type} » est retirée du tableau « Détail de la feature », et son numéro de
-        l’image. Les autres numéros ne changent pas. « Modifier › Version générée » permet de revenir au document généré.
+        Sa ligne est retirée du tableau, et son numéro de l’image.
       </ConfirmDialog>
 
       {drag && drag.moved && dragged && (

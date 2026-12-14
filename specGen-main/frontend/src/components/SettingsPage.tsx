@@ -445,8 +445,7 @@ export function SettingsPage({ onSaved, onLater }: { onSaved: (settings: Connect
               <span>
                 <span className="font-medium">Le modèle lit les images</span>
                 <span className="mt-0.5 block text-[13px] text-ink-muted">
-                  À cocher seulement pour un modèle multimodal (vision). SpecGen peut alors placer lui-même les numéros des composants sur l’image
-                  d’illustration de la spécification. Réglage propre au modèle {model || "mistral"}.
+                  Modèle multimodal : SpecGen place lui-même les numéros des composants sur l’image. Réglage propre à {model || "mistral"}.
                   {saved.vision_from_env ? " Réglé par le fichier .env." : ""}
                 </span>
               </span>

@@ -88,7 +88,7 @@ export function SpecPage({
       const located = await locateWithModel(image, found, []);
       if (!located.found) return;
       update({ imageMarkers: located.markers });
-      toast("info", `${located.found} numéro${located.found > 1 ? "s" : ""} de composant placé${located.found > 1 ? "s" : ""} sur l’image par l’IA : vérifiez-les avec « Modifier les numéros ».`);
+      toast("info", `${located.found} numéros placés sur l’image par l’IA : à vérifier.`);
     } catch (error) {
       toast("error", `Numéros non placés sur l’image : ${(error as Error).message}`);
     }
@@ -210,7 +210,7 @@ export function SpecPage({
           <Field
             label="Image d’illustration"
             optional
-            hint="Insérée dans le document et les exports, avec les numéros des composants que vous y placez. L’IA ne la lit que pour placer ces numéros, et seulement si le modèle lit les images."
+            hint="Insérée dans le document et les exports, avec les numéros des composants."
           >
             {state.image ? (
               <div className="relative flex h-[150px] items-center justify-center overflow-hidden rounded-lg border border-line-strong bg-surface-2">
