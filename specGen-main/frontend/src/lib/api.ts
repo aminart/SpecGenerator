@@ -1,4 +1,5 @@
 import { pickedModel } from "./modelChoice";
+import type { ImageMarker, SpecComponent } from "./types";
 import type { ConnectionSettings, ModelOptions, ConnectionTest, ContextResult, DocKind, Health, Language, MarkdownDoc, SettingsForm, SpecResult } from "./types";
 
 async function parseError(response: Response): Promise<Error> {
@@ -42,6 +43,9 @@ export const api = {
   generateMermaid: (markdown: string, language: Language, fix?: { previous_code: string; error: string }) =>
     request<{ mermaid: string }>("/api/context/mermaid", { markdown, language, ...fix }),
   generateSpec: (body: unknown) => request<SpecResult>("/api/spec/generate", body),
+  /** Positions of the components table numbers on the screenshot (model that reads images only). */
+  locateComponents: (body: { image_base64: string; image_mime: string; width: number; height: number; components: Pick<SpecComponent, "id" | "name" | "type">[] }) =>
+    request<{ positions: ImageMarker[]; skipped: number; timings: { total: number } }>("/api/spec/locate-components", body),
   /** Translates a generated document (edits included) into the other language. */
   translate: (kind: DocKind, markdown: string, target_language: Language) =>
     request<{ markdown: string; warnings: string[]; language: Language; timings: { total: number } }>(`/api/translate/${kind}`, {

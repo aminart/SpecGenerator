@@ -20,11 +20,22 @@ export const COMPONENTS: Components = {
 };
 
 /** Renders a document body; the optional image goes right under the first section heading. */
-export function MarkdownPreview({ markdown: source, image, imageAlt }: { markdown: string; image?: FeatureImage | null; imageAlt?: string }) {
+export function MarkdownPreview({
+  markdown: source,
+  image,
+  imageAlt,
+  imageSlot,
+}: {
+  markdown: string;
+  image?: FeatureImage | null;
+  imageAlt?: string;
+  /** Replaces the plain image (the spec's numbered screenshot). */
+  imageSlot?: ReactNode;
+}) {
   const markdown = cleanGeneratedMarkdown(source);
   let before = markdown;
   let after = "";
-  if (image) {
+  if (image || imageSlot) {
     const match = /^##\s+.+$/m.exec(markdown);
     const splitAt = match ? match.index + match[0].length : 0;
     before = markdown.slice(0, splitAt);
@@ -36,13 +47,13 @@ export function MarkdownPreview({ markdown: source, image, imageAlt }: { markdow
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
         {before}
       </ReactMarkdown>
-      {image && (
+      {imageSlot ?? (image && (
         <img
           src={`data:${image.mime};base64,${image.base64}`}
           alt={imageAlt ?? image.name}
           className="my-4 max-h-[420px] w-full rounded-lg border border-line bg-surface-2 object-contain"
         />
-      )}
+      ))}
       {after && (
         <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
           {after}

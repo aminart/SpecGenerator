@@ -63,7 +63,7 @@ def record_call(
         return
     journal.calls.append(
         {
-            "messages": messages,
+            "messages": [_without_images(message) for message in messages],
             "options": options,
             "answer": answer,
             "finish_reason": finish_reason,
@@ -71,6 +71,18 @@ def record_call(
             "duration_s": round(duration, 2),
         }
     )
+
+
+def _without_images(message: dict[str, Any]) -> dict[str, Any]:
+    """Images sent to a vision model are not written to the journal: only their size."""
+    content = message.get("content")
+    if not isinstance(content, list):
+        return message
+    parts = []
+    for part in content:
+        url = part.get("image_url", {}).get("url", "") if isinstance(part, dict) and part.get("type") == "image_url" else ""
+        parts.append({"type": "image_url", "image_url": f"[image, {len(url) * 3 // 4 // 1024} Ko]"} if url else part)
+    return {**message, "content": parts}
 
 
 def set_result(**result: Any) -> None:

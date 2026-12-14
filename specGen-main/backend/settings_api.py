@@ -40,6 +40,8 @@ class SettingsPayload(BaseModel):
     model: str = DEFAULT_MODEL
     timeout: float = Field(default=DEFAULT_TIMEOUT_SECONDS, ge=10, le=1800)
     generation_log: bool = False
+    # None keeps the stored choice.
+    vision: bool | None = None
 
 
 @router.get("")
@@ -49,7 +51,7 @@ def read_settings() -> dict[str, Any]:
 
 @router.put("")
 def update_settings(payload: SettingsPayload) -> dict[str, Any]:
-    save_settings(payload.api_base, payload.api_key, payload.model, payload.timeout, payload.generation_log)
+    save_settings(payload.api_base, payload.api_key, payload.model, payload.timeout, payload.generation_log, payload.vision)
     return public_settings()
 
 
