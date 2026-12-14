@@ -17,6 +17,11 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
   avec un modèle multimodal, SpecGen place lui-même les numéros après la génération, et « Placer
   automatiquement » relance ce placement.
 
+### Modifié
+
+- Publication automatique : fusionner sur `main` une PR qui change de version (`scripts/bump_version.py`) crée le
+  tag, la release (notes tirées du CHANGELOG) et y joint les fichiers de l'app. Les autres PR ne publient rien.
+
 ## [1.4.1] — 2026-11-21
 
 ### Modifié
