@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { Check, Hash, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Hash, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api } from "../lib/api";
 import { BADGE_FILL, BADGE_RING, imageForModel } from "../lib/annotatedImage";
 import type { FeatureImage, ImageMarker, SpecComponent } from "../lib/types";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { useToast } from "./Toasts";
 
 const BADGE_STYLE = { backgroundColor: BADGE_FILL, boxShadow: `0 0 0 2px ${BADGE_RING}, 0 1px 4px rgba(0,0,0,0.35)` };
@@ -90,6 +91,14 @@ export async function locateWithModel(image: FeatureImage, components: SpecCompo
   return { markers: [...current.filter((marker) => !found.has(marker.id)), ...answer.positions], found: found.size, seconds: answer.timings.total };
 }
 
+/** Rows of the components table added or removed from the numbering screen. */
+interface ComponentEdits {
+  /** Adds a row to the components table; returns its ID, or null when it could not be added. */
+  onAddComponent?: (name: string, type: string) => string | null;
+  /** Removes the component's row from the table, and its number from the image. */
+  onRemoveComponent?: (id: string) => void;
+}
+
 interface Drag {
   id: string;
   fromImage: boolean;
@@ -112,17 +121,30 @@ export function FeatureImageBlock({
   components,
   markers,
   onMarkersChange,
+  onAddComponent,
+  onRemoveComponent,
 }: {
   image: FeatureImage;
   alt: string;
   components: SpecComponent[];
   markers: ImageMarker[];
   onMarkersChange: (markers: ImageMarker[]) => void;
-}) {
+} & ComponentEdits) {
   const [annotating, setAnnotating] = useState(false);
   if (!components.length) return <AnnotatedImage image={image} alt={alt} markers={[]} components={[]} />;
   if (annotating) {
-    return <ImageAnnotator image={image} alt={alt} components={components} markers={markers} onMarkersChange={onMarkersChange} onDone={() => setAnnotating(false)} />;
+    return (
+      <ImageAnnotator
+        image={image}
+        alt={alt}
+        components={components}
+        markers={markers}
+        onMarkersChange={onMarkersChange}
+        onAddComponent={onAddComponent}
+        onRemoveComponent={onRemoveComponent}
+        onDone={() => setAnnotating(false)}
+      />
+    );
   }
   const placed = markers.length;
   return (
@@ -148,6 +170,8 @@ function ImageAnnotator({
   components,
   markers,
   onMarkersChange,
+  onAddComponent,
+  onRemoveComponent,
   onDone,
 }: {
   image: FeatureImage;
@@ -156,13 +180,28 @@ function ImageAnnotator({
   markers: ImageMarker[];
   onMarkersChange: (markers: ImageMarker[]) => void;
   onDone: () => void;
-}) {
+} & ComponentEdits) {
   const toast = useToast();
   const vision = useVision();
   const frame = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [locating, setLocating] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newType, setNewType] = useState("");
+  const [removing, setRemoving] = useState<SpecComponent | null>(null);
+
+  const addComponent = () => {
+    if (!onAddComponent || !newName.trim()) return;
+    const id = onAddComponent(newName.trim(), newType.trim());
+    if (!id) return;
+    setSelected(id);
+    setNewName("");
+    setNewType("");
+    setAdding(false);
+    toast("success", `Composant ${id} ajouté au tableau : glissez son numéro sur l’image, puis complétez sa ligne avec « Modifier ».`);
+  };
   const latest = useRef({ markers, onMarkersChange });
   latest.current = { markers, onMarkersChange };
   const byId = new Map(markers.map((marker) => [marker.id, marker]));
@@ -344,18 +383,86 @@ function ImageAnnotator({
                       type="button"
                       className="shrink-0 rounded p-1 text-ink-subtle hover:bg-surface-3 hover:text-ink"
                       aria-label={`Retirer le numéro ${component.label} de l’image`}
-                      title="Retirer de l’image"
+                      title="Retirer de l’image (le composant reste dans le tableau)"
                       onClick={() => remove(component.id)}
                     >
                       <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  )}
+                  {onRemoveComponent && (
+                    <button
+                      type="button"
+                      className="shrink-0 rounded p-1 text-ink-subtle hover:bg-danger-soft hover:text-danger-text"
+                      aria-label={`Supprimer le composant ${component.id} de la spécification`}
+                      title="Supprimer ce composant de la spécification"
+                      onClick={() => setRemoving(component)}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
                   )}
                 </li>
               );
             })}
           </ul>
+          {onAddComponent &&
+            (adding ? (
+              <form
+                className="mt-3 flex flex-col gap-2 border-t border-line pt-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  addComponent();
+                }}
+              >
+                <label className="flex flex-col gap-1 text-[13px] font-medium text-ink">
+                  Composant
+                  <input
+                    autoFocus
+                    className="input-area min-h-[36px] py-1.5 text-[13px] font-normal"
+                    placeholder="Calque Figma ou description"
+                    value={newName}
+                    onChange={(event) => setNewName(event.target.value)}
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-[13px] font-medium text-ink">
+                  <span>
+                    Type <span className="font-normal text-ink-subtle">(optionnel)</span>
+                  </span>
+                  <input
+                    className="input-area min-h-[36px] py-1.5 text-[13px] font-normal"
+                    placeholder="Bouton, champ, liste…"
+                    value={newType}
+                    onChange={(event) => setNewType(event.target.value)}
+                  />
+                </label>
+                <div className="flex gap-2">
+                  <button type="submit" className="btn-soft min-h-[34px] flex-1 px-3" disabled={!newName.trim()}>
+                    Ajouter
+                  </button>
+                  <button type="button" className="btn-secondary min-h-[34px] px-3" onClick={() => setAdding(false)}>
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <button type="button" className="mt-2 flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-[13px] font-medium text-accent hover:bg-surface-3" onClick={() => setAdding(true)}>
+                <Plus className="h-4 w-4" aria-hidden /> Ajouter un composant
+              </button>
+            ))}
         </div>
       </div>
+      <ConfirmDialog
+        open={removing !== null}
+        title={`Supprimer le composant ${removing?.id ?? ""} ?`}
+        confirmLabel="Supprimer le composant"
+        onConfirm={() => {
+          if (removing) onRemoveComponent?.(removing.id);
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
+      >
+        Sa ligne « {removing?.name && removing.name !== "-" ? removing.name : removing?.type} » est retirée du tableau « Détail de la feature », et son numéro de
+        l’image. Les autres numéros ne changent pas. « Modifier › Version générée » permet de revenir au document généré.
+      </ConfirmDialog>
 
       {drag && drag.moved && dragged && (
         <span className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2" style={{ left: drag.x, top: drag.y }} aria-hidden>

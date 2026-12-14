@@ -3,7 +3,7 @@ import { FileText, Info, Layers, Monitor, RefreshCw } from "lucide-react";
 import { api } from "../lib/api";
 import { documentTitle, formatSize, readImageFile, readJsonFile, readTextFile, textHash } from "../lib/files";
 import type { FeatureImage, ImageMarker, Language, LoadedFile, SpecResult } from "../lib/types";
-import { markersFor, readSpecComponents } from "../lib/specComponents";
+import { addSpecComponent, markersFor, readSpecComponents, removeSpecComponent } from "../lib/specComponents";
 import { renderAnnotatedImage } from "../lib/annotatedImage";
 import { FeatureImageBlock, locateWithModel } from "./ImageAnnotation";
 import { ModelField } from "./ModelField";
@@ -332,6 +332,21 @@ export function SpecPage({
                   components={components}
                   markers={markers}
                   onMarkersChange={(imageMarkers) => update({ imageMarkers })}
+                  onAddComponent={(name, type) => {
+                    const added = addSpecComponent(result.markdown, name, type, docLanguage);
+                    if (!added) {
+                      toast("error", "Tableau des composants introuvable dans la spécification.");
+                      return null;
+                    }
+                    update({ result: editedResult(result, added.markdown) });
+                    return added.id;
+                  }}
+                  onRemoveComponent={(id) =>
+                    update({
+                      result: editedResult(result, removeSpecComponent(result.markdown, id)),
+                      imageMarkers: (state.imageMarkers ?? []).filter((marker) => marker.id !== id),
+                    })
+                  }
                 />
               )
             }
