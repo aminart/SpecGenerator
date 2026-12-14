@@ -5,6 +5,8 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
 
 ## [Non publié]
 
+## [1.5.0] — 2026-12-14
+
 ### Ajouté
 
 - Numéros des composants sur l'image d'illustration : « Numéroter les composants », sous l'image de la
