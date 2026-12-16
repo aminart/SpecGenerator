@@ -3,29 +3,26 @@ import { FileUp, Layers, Monitor, Trash2 } from "lucide-react";
 import type { Page } from "../lib/types";
 import { APP_VERSION } from "../lib/version";
 
-const CARDS: { page: Page; step: string; title: string; description: string; io: string[]; icon: ReactNode }[] = [
+const CARDS: { page: Page; step: string; title: string; description: string; icon: ReactNode }[] = [
   {
     page: "markdown",
     step: "Étape 1 · optionnelle",
     title: "Convertir en Markdown",
-    description: "Transformez un document existant (Word, PDF, PowerPoint, schéma draw.io…) en Markdown exploitable comme source de contexte.",
-    io: ["DOCX, PDF, PPTX, XLSX, HTML, TXT, draw.io", "Fichier .md"],
+    description: "Transformez un document existant en source de contexte.",
     icon: <FileUp className="h-[22px] w-[22px]" strokeWidth={1.8} />,
   },
   {
     page: "context",
     step: "Étape 2",
     title: "Créer un contexte",
-    description: "Générez le document d’architecture UX et le contexte global de l’application, avec ses parcours utilisateur.",
-    io: ["Markdown, JSON global, librairie de composants", "DOCX, Markdown, HTML"],
+    description: "Décrivez l’application et ses parcours utilisateur.",
     icon: <Layers className="h-[22px] w-[22px]" strokeWidth={1.8} />,
   },
   {
     page: "spec",
     step: "Étape 3",
     title: "Générer une spécification",
-    description: "Produisez la spécification UX / HMI détaillée d’un écran ou d’un composant : variantes, états, comportements, erreurs.",
-    io: ["Contexte, JSON écran, image d’illustration", "DOCX, Markdown, HTML"],
+    description: "Détaillez un écran ou un composant : états, comportements, erreurs.",
     icon: <Monitor className="h-[22px] w-[22px]" strokeWidth={1.8} />,
   },
 ];
@@ -63,12 +60,6 @@ export function HomePage({ onNavigate, onReset, canReset }: { onNavigate: (page:
               <h2 className="text-[21px] font-bold text-ink">{card.title}</h2>
               <p className="text-[15px] leading-normal text-ink-body">{card.description}</p>
             </div>
-            <dl className="grid grid-cols-[64px_minmax(0,1fr)] gap-y-1.5 rounded-md bg-surface-2 px-3.5 py-3 text-[13px]">
-              <dt className="text-ink-subtle">Entrée</dt>
-              <dd className="text-ink-body">{card.io[0]}</dd>
-              <dt className="text-ink-subtle">Sortie</dt>
-              <dd className="text-ink-body">{card.io[1]}</dd>
-            </dl>
             <button
               type="button"
               onClick={() => onNavigate(card.page)}

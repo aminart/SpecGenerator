@@ -5,6 +5,10 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
 
 ## [Non publié]
 
+### Modifié
+
+- Accueil : descriptions des trois étapes raccourcies, et formats d'entrée et de sortie retirés des cartes.
+
 ## [1.5.0] — 2026-12-14
 
 ### Ajouté
