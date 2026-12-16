@@ -144,13 +144,18 @@ export function ExportButtons({
   language,
   image,
   prepareImage,
+  load,
+  secondary,
 }: {
   kind: DocKind;
-  markdown: string;
-  language: Language;
+  markdown?: string;
+  language?: Language;
   image?: FeatureImage | null;
   /** The image as exported (the spec's screenshot with its numbered badges), made when exporting. */
   prepareImage?: () => Promise<FeatureImage | null>;
+  /** Document read when exporting (history): replaces markdown, language and the images. */
+  load?: () => Promise<{ markdown: string; language: Language; image: FeatureImage | null; exportImage: FeatureImage | null }>;
+  secondary?: boolean;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -173,10 +178,17 @@ export function ExportButtons({
     setOpen(false);
     setBusy(format);
     try {
+      const doc = load ? await load() : { markdown: markdown ?? "", language: language ?? "fr", image: image ?? null, exportImage: null };
       // Word and HTML get the Mermaid diagrams as images; the Markdown export keeps their code.
-      const diagrams = format === "md" ? [] : await renderDiagramsForExport(markdown);
-      const exported = format === "md" ? image : prepareImage ? await prepareImage() : image;
-      await downloadExport(kind, format, { markdown, language, image_base64: exported?.base64, image_mime: exported?.mime, diagrams });
+      const diagrams = format === "md" ? [] : await renderDiagramsForExport(doc.markdown);
+      const exported = format === "md" ? doc.image : load ? doc.exportImage : prepareImage ? await prepareImage() : doc.image;
+      await downloadExport(kind, format, {
+        markdown: doc.markdown,
+        language: doc.language,
+        image_base64: exported?.base64,
+        image_mime: exported?.mime,
+        diagrams,
+      });
     } catch (error) {
       toast("error", (error as Error).message);
     } finally {
@@ -204,7 +216,7 @@ export function ExportButtons({
     <div ref={frame} className="relative">
       <button
         type="button"
-        className="btn-primary"
+        className={secondary ? "nn-btn nn-btn-secondary" : "btn-primary"}
         disabled={busy !== null}
         aria-haspopup="menu"
         aria-expanded={open}

@@ -1,6 +1,6 @@
 export type Language = "fr" | "en";
 export type DocKind = "context" | "spec";
-export type Page = "home" | "markdown" | "context" | "spec" | "settings";
+export type Page = "home" | "markdown" | "context" | "spec" | "history" | "settings";
 
 export interface LoadedFile {
   name: string;
@@ -103,6 +103,8 @@ export interface DocumentExtras {
   resolvedWarnings?: string[];
   /** The other language versions of the document, once it has been translated. */
   alternates?: Partial<Record<Language, DocumentVersion>>;
+  /** Entry of the history that keeps this document; it follows its edits and translations. */
+  historyId?: string;
 }
 
 export interface ContextResult extends DocumentExtras {
@@ -168,4 +170,30 @@ export interface ImageMarker {
   id: string;
   x: number;
   y: number;
+}
+
+/** What the history keeps of a document: the result as shown and, for a spec, its screenshot and numbers. */
+export interface HistoryDocument {
+  result: ContextResult | SpecResult;
+  image?: FeatureImage | null;
+  imageMarkers?: ImageMarker[];
+}
+
+/** A document of the history, as listed (without its content). */
+export interface HistorySummary {
+  id: string;
+  kind: DocKind;
+  title: string;
+  language: Language;
+  /** Languages the document exists in, once translated. */
+  languages: Language[];
+  /** Date of the generation (older documents enter the history after it). */
+  generated_at: string;
+  created_at: string;
+  updated_at: string;
+  has_image: boolean;
+}
+
+export interface HistoryEntry extends HistorySummary {
+  document: HistoryDocument;
 }

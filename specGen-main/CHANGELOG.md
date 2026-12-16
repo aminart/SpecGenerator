@@ -5,6 +5,13 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
 
 ## [Non publié]
 
+### Ajouté
+
+- Historique des documents générés (icône horloge en haut à droite, ou « Historique » sur l'accueil) : chaque
+  contexte et chaque spécification générés y sont gardés sur ce poste, avec leurs modifications, traductions et
+  numéros sur l'image. On peut les filtrer par type, les rouvrir, les exporter (Word, Markdown, HTML) sans les
+  rouvrir et les supprimer. « Tout effacer » ne vide pas l'historique.
+
 ## [1.5.0] — 2026-12-14
 
 ### Ajouté

@@ -12,6 +12,8 @@ Sous l'image d'illustration de la spécification, **Numéroter les composants** 
 
 Après la génération, le bouton **Traduire en anglais** (ou **en français**) traduit le contexte ou la spécification affichés, modifications comprises, sans relancer la génération. Le document est envoyé au modèle section par section ; une section dont la structure change (titres, lignes de tableau, blocs de code) est redemandée une fois, puis signalée dans « Points à vérifier ». Les libellés d'interface cités entre « », les noms de calques Figma, les chemins JSON et le code ne sont pas traduits ; un diagramme Mermaid qui ne s'affiche plus après traduction reprend sa version d'origine. La traduction remplace le document affiché et devient la référence pour l'édition et les exports.
 
+L'**Historique** (icône horloge de la barre du haut, ou bouton de l'accueil) garde chaque contexte et chaque spécification générés, dans le dossier `historique` des paramètres (`%APPDATA%\SpecGenerator\historique`). Le document suit ses modifications, traductions et numéros sur l'image. Depuis la liste, on rouvre un document (celui affiché reste accessible par « Restaurer la version précédente »), on l'exporte directement ou on le supprime. **Tout effacer** ne touche pas à l'historique.
+
 ## Architecture
 
 ```
@@ -131,3 +133,5 @@ Build de production : `cd frontend && npm run build`, puis `python backend/launc
 | POST | `/api/context/mermaid` | Schéma de parcours Mermaid depuis le contexte |
 | POST | `/api/spec/generate` | Spécification UX / HMI |
 | POST | `/api/export/{context\|spec}/{md\|html\|docx}` | Export du document |
+| GET / POST | `/api/history` | Liste de l'historique (sans contenu) / ajout d'un document généré |
+| GET / PUT / DELETE | `/api/history/{id}` | Document de l'historique : lecture, mise à jour, suppression |
