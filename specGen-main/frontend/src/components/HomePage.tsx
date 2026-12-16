@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { FileUp, Layers, Monitor, Trash2 } from "lucide-react";
+import { FileUp, History, Layers, Monitor, Trash2 } from "lucide-react";
 import type { Page } from "../lib/types";
 import { APP_VERSION } from "../lib/version";
 
@@ -37,6 +37,11 @@ export function HomePage({ onNavigate, onReset, canReset }: { onNavigate: (page:
             Formalisez le contexte projet et générez la spécification UX / HMI de vos interfaces, prête à transmettre aux développeurs.
           </p>
         </div>
+        <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={() => onNavigate("history")} className="nn-btn nn-btn-secondary">
+          <History className="h-4 w-4" aria-hidden />
+          Historique
+        </button>
         <button
           type="button"
           onClick={onReset}
@@ -47,6 +52,7 @@ export function HomePage({ onNavigate, onReset, canReset }: { onNavigate: (page:
           <Trash2 className="h-4 w-4" aria-hidden />
           Tout effacer
         </button>
+        </div>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
         {CARDS.map((card, index) => (

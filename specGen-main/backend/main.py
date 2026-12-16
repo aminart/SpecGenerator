@@ -50,6 +50,7 @@ from markdown_converter import SUPPORTED_EXTENSIONS, convert_to_markdown
 from mermaid_generator import generate_mermaid_flow_from_context
 from app_info import APP_ID, APP_NAME, VERSION
 from app_paths import frontend_dist_dir
+import history_store
 import settings_store
 from openai_client import get_missing_settings, get_model_name, is_custom_configured
 from settings_api import router as settings_router
@@ -144,6 +145,17 @@ class MarkdownBundleRequest(BaseModel):
 class TranslateRequest(BaseModel):
     markdown: str
     target_language: Language
+
+
+class HistoryDocument(BaseModel):
+    title: str = Field(default="", max_length=300)
+    language: Literal["fr", "en"] = "fr"
+    # The document as shown (result, translations, spec screenshot and its numbers): kept as is.
+    document: dict[str, Any]
+
+
+class HistoryCreate(HistoryDocument):
+    kind: Literal["context", "spec"]
 
 
 class ExportRequest(BaseModel):
@@ -395,6 +407,40 @@ def translate_document(kind: Literal["context", "spec"], request: TranslateReque
         "language": request.target_language,
         "timings": {"total": round(time.perf_counter() - timing_start, 1)},
     }
+
+
+@app.get("/api/history")
+def history_list() -> list[dict[str, Any]]:
+    """Generated documents kept on this computer, most recent first (without their content)."""
+    return history_store.list_entries()
+
+
+@app.post("/api/history")
+def history_create(request: HistoryCreate) -> dict[str, Any]:
+    return history_store.create_entry(request.kind, request.title, request.language, request.document)
+
+
+@app.get("/api/history/{entry_id}")
+def history_get(entry_id: str) -> dict[str, Any]:
+    entry = history_store.get_entry(entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Ce document n’est plus dans l’historique.")
+    return entry
+
+
+@app.put("/api/history/{entry_id}")
+def history_update(entry_id: str, request: HistoryDocument) -> dict[str, Any]:
+    saved = history_store.update_entry(entry_id, request.title, request.language, request.document)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Ce document n’est plus dans l’historique.")
+    return saved
+
+
+@app.delete("/api/history/{entry_id}")
+def history_delete(entry_id: str) -> dict[str, bool]:
+    if not history_store.delete_entry(entry_id):
+        raise HTTPException(status_code=404, detail="Ce document n’est plus dans l’historique.")
+    return {"deleted": True}
 
 
 @app.post("/api/markdown/convert")

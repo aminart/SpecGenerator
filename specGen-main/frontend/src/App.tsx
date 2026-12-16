@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Loader2, Settings } from "lucide-react";
+import { AlertTriangle, Check, History, Loader2, Settings } from "lucide-react";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ContextPage, type ContextState } from "./components/ContextPage";
+import { HistoryPage } from "./components/HistoryPage";
 import { HomePage } from "./components/HomePage";
 import { MarkdownPage, type MarkdownState, type SourceFile } from "./components/MarkdownPage";
 import { SettingsPage } from "./components/SettingsPage";
@@ -10,7 +11,8 @@ import { ThemeToggle } from "./components/ThemeToggle";
 import logoApp from "./assets/specgen.svg";
 import { ToastProvider, useToast } from "./components/Toasts";
 import { api } from "./lib/api";
-import type { Health, LoadedFile, MarkdownDoc, Page } from "./lib/types";
+import type { ContextResult, Health, HistoryEntry, LoadedFile, MarkdownDoc, Page, SpecResult } from "./lib/types";
+import { useHistorySync } from "./lib/history";
 import { cleanGeneratedMarkdown } from "./lib/files";
 import { usePersistentState } from "./lib/usePersistentState";
 
@@ -94,6 +96,40 @@ function Workspace() {
   const updateMarkdown = useCallback((patch: Partial<MarkdownState>) => setMarkdown((current) => ({ ...current, ...patch })), [setMarkdown]);
   const updateContext = useCallback((patch: Partial<ContextState>) => setContext((current) => ({ ...current, ...patch })), [setContext]);
   const updateSpec = useCallback((patch: Partial<SpecState>) => setSpec((current) => ({ ...current, ...patch })), [setSpec]);
+
+  // Each generated document goes into the history, which then follows its edits and translations.
+  useHistorySync("context", context.result, context.language, (historyId) =>
+    setContext((current) => (current.result && !current.result.historyId ? { ...current, result: { ...current.result, historyId } } : current)),
+  );
+  useHistorySync(
+    "spec",
+    spec.result,
+    spec.language,
+    (historyId) => setSpec((current) => (current.result && !current.result.historyId ? { ...current, result: { ...current.result, historyId } } : current)),
+    { image: spec.image, imageMarkers: spec.imageMarkers },
+  );
+
+  /** A document of the history replaces the one on screen, which stays one click away (« Restaurer la version précédente »). */
+  const openFromHistory = (entry: HistoryEntry) => {
+    const { result, image, imageMarkers } = entry.document;
+    if (entry.kind === "context") {
+      setContext((current) => ({
+        ...current,
+        result: { ...(result as ContextResult), historyId: entry.id },
+        previousResult: current.result?.historyId === entry.id ? current.previousResult : current.result,
+      }));
+      setPage("context");
+    } else {
+      setSpec((current) => ({
+        ...current,
+        result: { ...(result as SpecResult), historyId: entry.id },
+        previousResult: current.result?.historyId === entry.id ? current.previousResult : current.result,
+        image: image ?? null,
+        imageMarkers: imageMarkers ?? [],
+      }));
+      setPage("spec");
+    }
+  };
 
   const llmReady = Boolean(health?.configured);
   const generatedContext = context.result?.markdown ?? "";
@@ -189,6 +225,16 @@ function Workspace() {
               <span className="hidden sm:inline">{llmReady ? "LLM connecté" : "Mode aperçu"}</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setPage("history")}
+            aria-label="Historique"
+            aria-current={page === "history" ? "page" : undefined}
+            title="Historique"
+            className={`nn-icon-btn ${page === "history" ? "bg-accent-soft text-accent-ink" : ""}`}
+          >
+            <History className="h-[19px] w-[19px]" aria-hidden />
+          </button>
           <ThemeToggle />
           <button
             type="button"
@@ -231,11 +277,14 @@ function Workspace() {
           Les fichiers importés, les Markdown convertis, le contexte, la spécification et leurs modifications seront supprimés de ce poste. Cette action est
           irréversible : téléchargez d’abord ce que vous voulez garder.
         </p>
-        <p className="mt-2">Les paramètres de connexion au service IA sont conservés.</p>
+        <p className="mt-2">L’historique et les paramètres de connexion au service IA sont conservés.</p>
       </ConfirmDialog>
 
       <div key={resetKey}>
       {page === "home" && <HomePage onNavigate={setPage} onReset={() => setConfirmReset(true)} canReset={hasWork} />}
+      {page === "history" && (
+        <HistoryPage openIds={[context.result?.historyId, spec.result?.historyId].filter((id): id is string => Boolean(id))} onOpen={openFromHistory} />
+      )}
       {page === "settings" && (
         <SettingsPage
           onSaved={(_settings, firstSetup) => {
