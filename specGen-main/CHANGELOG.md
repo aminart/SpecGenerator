@@ -5,6 +5,8 @@ le [versionnage sémantique](https://semver.org/lang/fr/) : voir README, « Vers
 
 ## [Non publié]
 
+## [1.6.0] — 2026-12-16
+
 ### Ajouté
 
 - Historique des documents générés (icône horloge en haut à droite, ou « Historique » sur l'accueil) : chaque
