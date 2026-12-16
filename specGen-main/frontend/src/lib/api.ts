@@ -1,5 +1,6 @@
 import { pickedModel } from "./modelChoice";
 import type { ImageMarker, SpecComponent } from "./types";
+import type { HistoryDocument, HistoryEntry, HistorySummary } from "./types";
 import type { ConnectionSettings, ModelOptions, ConnectionTest, ContextResult, DocKind, Health, Language, MarkdownDoc, SettingsForm, SpecResult } from "./types";
 
 async function parseError(response: Response): Promise<Error> {
@@ -52,6 +53,12 @@ export const api = {
       markdown,
       target_language,
     }),
+  history: () => request<HistorySummary[]>("/api/history"),
+  historyEntry: (id: string) => request<HistoryEntry>(`/api/history/${id}`),
+  createHistory: (body: { kind: DocKind; title: string; language: Language; document: HistoryDocument }) => request<HistorySummary>("/api/history", body),
+  updateHistory: (id: string, body: { title: string; language: Language; document: HistoryDocument }) =>
+    request<HistorySummary>(`/api/history/${id}`, body, "PUT"),
+  deleteHistory: (id: string) => request<{ deleted: boolean }>(`/api/history/${id}`, undefined, "DELETE"),
   settings: () => request<ConnectionSettings>("/api/settings"),
   models: () => request<ModelOptions>("/api/settings/models"),
   setDefaultModel: (model: string | null) => request<ModelOptions>("/api/settings/models", { model }, "PUT"),
